@@ -751,6 +751,32 @@ def logout():
     return redirect(url_for('index'))
 
 
+@app.route('/account/password', methods=['GET', 'POST'])
+@login_required
+def change_password():
+    if request.method == 'POST':
+        current = request.form.get('current') or ''
+        new = request.form.get('password') or ''
+        new2 = request.form.get('password2') or ''
+        error = None
+        if not current_user.check_password(current):
+            error = 'Текущий пароль указан неверно.'
+        elif len(new) < 6:
+            error = 'Новый пароль должен быть не короче 6 символов.'
+        elif new != new2:
+            error = 'Новые пароли не совпадают.'
+        elif new == current:
+            error = 'Новый пароль совпадает со старым.'
+        if error:
+            flash(error, 'error')
+            return render_template('password.html')
+        current_user.set_password(new)
+        db.session.commit()
+        flash('Пароль изменён.', 'success')
+        return redirect(url_for('index'))
+    return render_template('password.html')
+
+
 @app.route('/support', methods=['GET', 'POST'])
 @login_required
 def support():
