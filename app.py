@@ -81,9 +81,10 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True, 'pool_recycle'
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 12 * 1024 * 1024
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
-SUPABASE_BUCKET = os.environ.get('SUPABASE_BUCKET', 'uploads')
+# .strip() убирает случайные пробелы и переносы строки, попавшие при копировании значений
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '').strip()
+SUPABASE_BUCKET = os.environ.get('SUPABASE_BUCKET', 'uploads').strip() or 'uploads'
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
