@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}ONNI_MONNI — цифровой и традиционный художник{% endblock %}</title>
+<meta name="description" content="{% block description %}Портфолио ONNI_MONNI: цифровые иллюстрации, традиционная живопись и скетчи. Лайкай, комментируй и пиши автору напрямую.{% endblock %}">
+<meta name="theme-color" content="#0A0A0F" id="themeColor">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta property="og:site_name" content="ONNI_MONNI">
+<meta property="og:type" content="website">
+{% block og %}
+<meta property="og:title" content="ONNI_MONNI — между пикселем и мазком кисти">
+<meta property="og:description" content="Портфолио художника: цифровой арт, живопись, скетчи.">
+{% endblock %}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230A0A0F'/%3E%3Cpath d='M18 44V20h6l16 17V20h6v24h-6L24 27v17z' fill='%23F2A65A'/%3E%3Ccircle cx='50' cy='16' r='5' fill='%237C6CFF'/%3E%3C/svg%3E">
+<script>
+  (function () {
+    var d = document.documentElement; d.classList.add('js');
+    var t = null;
+    try { t = localStorage.getItem('onni-theme'); } catch (e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+    if (t) d.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Spectral:ital,wght@1,400;1,500&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}">
+</head>
+<body class="page-{{ request.endpoint|replace('.', '-') if request.endpoint else 'x' }}">
+{% set ep = request.endpoint or '' %}
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><i></i><i></i></div>
+
+<!-- ================= ШАПКА ================= -->
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a href="{{ url_for('index') }}" class="logo" aria-label="ONNI_MONNI — на главную">ONNI<i>_</i>MONNI</a>
+
+    <nav class="top-nav" aria-label="Основное меню">
+      <a href="{{ url_for('index') }}#gallery" class="nav-link {{ 'active' if ep in ('index', 'work_detail') }}">Портфолио</a>
+      <a href="{{ url_for('index') }}#socials" class="nav-link">Соцсети</a>
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('support') }}" class="nav-link {{ 'active' if ep == 'support' }}">Поддержка</a>
+      {% endif %}
+    </nav>
+
+    <div class="status-badge" title="Живой статус автора">
+      <span class="status-dot"></span>
+      <span class="status-text">{{ site_status_text }}</span>
+    </div>
+
+    <div class="header-actions">
+      {% if current_user.is_authenticated %}
+        <a class="icon-btn bell-btn" href="{{ url_for('notifications') }}" aria-label="Уведомления" title="Уведомления" data-badge="notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="badge" {{ 'hidden' if unread_notifications == 0 }}>{{ unread_notifications if unread_notifications < 10 else '9+' }}</span>
+        </a>
+        <a class="icon-btn hide-sm" href="{{ url_for('admin_dashboard') + '#chats' if current_user.is_admin else url_for('chat') }}" aria-label="Чат" title="{{ 'Чаты с пользователями' if current_user.is_admin else 'Чат с автором' }}" data-badge="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="badge" {{ 'hidden' if chat_unread == 0 }}>{{ chat_unread if chat_unread < 10 else '9+' }}</span>
+        </a>
+
+        <div class="menu-wrap" id="userMenu">
+          <button class="user-pill" type="button" aria-haspopup="true" aria-expanded="false" id="userMenuBtn">
+            <span class="avatar">{{ current_user.username[0]|upper }}</span>
+            <span class="user-name">{{ current_user.username }}</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu" role="menu">
+            {% if current_user.is_admin %}
+            <a role="menuitem" href="{{ url_for('admin_dashboard') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5 4 8.5 9 9 5-.5 9-4 9-9V7l-9-5Z"/></svg>Админ-панель</a>
+            {% endif %}
+            <a role="menuitem" href="{{ url_for('chat') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Чат с автором</a>
+            <a role="menuitem" href="{{ url_for('support') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg>Поддержка</a>
+            <form method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button type="submit" role="menuitem" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Выйти</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <a class="btn btn-sm hide-xs" href="{{ url_for('login') }}">Войти</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('register') }}">Регистрация</a>
+      {% endif %}
+
+      <button class="theme-switch" id="themeToggle" type="button" aria-label="Переключить тему">
+        <svg class="track-icon moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 15.3A8.6 8.6 0 1 1 9.7 3.4a7 7 0 0 0 10.9 11.9Z"/></svg>
+        <svg class="track-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <span class="thumb"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 15.3A8.6 8.6 0 1 1 9.7 3.4a7 7 0 0 0 10.9 11.9Z"/></svg></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<noscript>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="noscript-flash {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+</noscript>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<script type="application/json" id="flashData">{{ messages|tojson }}</script>{% endif %}
+{% endwith %}
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a href="{{ url_for('index') }}" class="logo">ONNI<i>_</i>MONNI</a>
+    <p>Художник и иллюстратор. Пишите по заказам и сотрудничеству.</p>
+    <div class="contact-strip">
+      <a class="contact-chip" href="https://t.me/ON1_MON1" target="_blank" rel="noopener">
+        <span class="ico tg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 3.5 2.7 11.1c-1.3.5-1.3 1.2-.2 1.5l4.9 1.5 1.9 5.8c.2.6.4.8.9.8.5 0 .7-.2 1-.5l2.4-2.3 5 3.6c.9.5 1.5.2 1.8-.9l3.2-15c.4-1.4-.5-2-1.7-1.6Zm-4.2 3.6L8.9 13.6l-.3 3.2-1.5-4.6 10.6-5.1Z"/></svg></span>
+        @ON1_MON1
+      </a>
+      <a class="contact-chip" href="mailto:monioni60@gmail.com">
+        <span class="ico mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+        monioni60@gmail.com
+      </a>
+    </div>
+    <small>© 2026 · Нарисовано с любовью к пикселям и пигменту</small>
+  </div>
+</footer>
+
+<!-- ================= НИЖНЯЯ ПАНЕЛЬ (телефон) ================= -->
+<nav class="tabbar" aria-label="Быстрая навигация">
+  <a class="tab {{ 'active' if ep in ('index', 'work_detail') }}" href="{{ url_for('index') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    <span>Работы</span>
+  </a>
+  <a class="tab" href="{{ url_for('index') }}#socials">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-3.9M8.6 13.5l6.8 3.9"/></svg>
+    <span>Соцсети</span>
+  </a>
+  {% if current_user.is_authenticated %}
+  <a class="tab {{ 'active' if ep == 'chat' }}" href="{{ url_for('admin_dashboard') + '#chats' if current_user.is_admin else url_for('chat') }}" data-badge="chat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Чат</span>
+    <b class="badge" {{ 'hidden' if chat_unread == 0 }}>{{ chat_unread if chat_unread < 10 else '9+' }}</b>
+  </a>
+  <a class="tab {{ 'active' if ep == 'support' }}" href="{{ url_for('support') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg>
+    <span>Помощь</span>
+  </a>
+  {% else %}
+  <a class="tab {{ 'active' if ep == 'login' }}" href="{{ url_for('login') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+    <span>Войти</span>
+  </a>
+  {% endif %}
+</nav>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ================= МУЗЫКА ================= -->
+<div class="music-player" id="musicPlayer" hidden>
+  <button class="music-toggle" id="musicToggle" type="button" aria-label="Включить или выключить музыку" title="Фоновая музыка">
+    <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>
+    <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+  </button>
+  <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <span class="music-label">Атмосфера</span>
+  <audio id="ambientAudio" src="{{ url_for('static', filename='audio/ambient.mp3') }}" loop preload="none"></audio>
+</div>
+
+{% block overlays %}{% endblock %}
+
+<script>
+  window.ONNI = {
+    auth: {{ 'true' if current_user.is_authenticated else 'false' }},
+    admin: {{ 'true' if current_user.is_authenticated and current_user.is_admin else 'false' }},
+    csrf: {{ csrf_token()|tojson }}
+  };
+</script>
+<script src="{{ asset('js/main.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Поддержка — ONNI_MONNI{% endblock %}
+{% block content %}
+<section class="list-page">
+  <h1>Поддержка</h1>
+  <p class="sub">Нашли ошибку, есть вопрос или отзыв? Напишите — автор ответит лично, ответ придёт в уведомления.</p>
+
+  <form method="post" class="comment-form big" data-comment-like-form>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <textarea name="text" placeholder="Опишите вопрос, баг или отзыв…" maxlength="2000" required rows="4"></textarea>
+    <div class="comment-form-row">
+      <span class="char-count" data-chars data-max="2000">0 / 2000</span>
+      <button type="submit" class="btn btn-primary">Отправить обращение</button>
+    </div>
+  </form>
+
+  <h2 class="section-title">Мои обращения</h2>
+  <div class="stack">
+  {% for m in my_messages %}
+  <article class="support-item">
+    <div class="support-head">
+      <span class="status-pill {{ 'approved' if m.status == 'approved' else 'pending' }}">{{ 'Рассмотрено' if m.status == 'approved' else 'На рассмотрении' }}</span>
+      <time class="comment-date js-time" datetime="{{ m.created_at|iso }}">{{ m.created_at|fmt }}</time>
+    </div>
+    <div class="comment-text">{{ m.text }}</div>
+  </article>
+  {% else %}
+  <p class="empty-note">Вы ещё не отправляли обращений.</p>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

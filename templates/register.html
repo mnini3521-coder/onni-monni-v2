@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация — ONNI_MONNI{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card">
+    <h1>Создать аккаунт</h1>
+    <p class="sub">Это быстро: сразу сможете лайкать и комментировать.</p>
+    <form method="post" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <input type="text" id="username" name="username" value="{{ username }}" placeholder=" " required autofocus minlength="3" maxlength="32" autocomplete="username">
+        <label for="username">Имя пользователя</label>
+      </div>
+      <div class="field">
+        <input type="email" id="email" name="email" value="{{ email }}" placeholder=" " autocomplete="email">
+        <label for="email">Email (необязательно)</label>
+      </div>
+      <div class="field">
+        <input type="password" id="password" name="password" placeholder=" " required minlength="6" autocomplete="new-password" data-strength>
+        <label for="password">Пароль</label>
+        <button type="button" class="eye" data-toggle-pass aria-label="Показать пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="strength" id="strength" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div>
+      <div class="field">
+        <input type="password" id="password2" name="password2" placeholder=" " required minlength="6" autocomplete="new-password">
+        <label for="password2">Повторите пароль</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Зарегистрироваться</button>
+    </form>
+    <div class="auth-switch">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></div>
+  </div>
+</section>
+{% endblock %}

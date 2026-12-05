@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Вход — ONNI_MONNI{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card">
+    <h1>С возвращением</h1>
+    <p class="sub">Войдите, чтобы лайкать, комментировать и писать автору.</p>
+    <form method="post" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <input type="text" id="username" name="username" placeholder=" " required autofocus autocomplete="username">
+        <label for="username">Имя пользователя</label>
+      </div>
+      <div class="field">
+        <input type="password" id="password" name="password" placeholder=" " required autocomplete="current-password">
+        <label for="password">Пароль</label>
+        <button type="button" class="eye" data-toggle-pass aria-label="Показать пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <label class="check"><input type="checkbox" name="remember" checked><span class="box"></span>Запомнить меня</label>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Войти</button>
+    </form>
+    <div class="auth-switch">Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a></div>
+  </div>
+</section>
+{% endblock %}

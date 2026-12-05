@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}{{ work.title }} — ONNI_MONNI{% endblock %}
+{% block description %}{{ (work.description or work.title ~ ' — ' ~ work.category_label ~ ' от ONNI_MONNI')|truncate(160) }}{% endblock %}
+{% block og %}
+<meta property="og:title" content="{{ work.title }} — ONNI_MONNI">
+<meta property="og:description" content="{{ (work.description or work.category_label)|truncate(160) }}">
+{% if work.image_src %}<meta property="og:image" content="{{ work.image_src if work.image_src.startswith('http') else request.host_url.rstrip('/') ~ work.image_src }}">{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+
+{% block content %}
+<section class="work-page">
+  <div class="work-container">
+    <a class="back-link" href="{{ url_for('index') }}#gallery">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Все работы
+    </a>
+
+    <div class="work-layout">
+      <div class="work-image-wrap" id="workImage">
+        {% if work.image_src %}
+        <img src="{{ work.image_src }}" alt="{{ work.title }}" decoding="async">
+        {% else %}
+        <div class="ph big" style="--h:{{ work.hue }}"><span>{{ work.title }}</span></div>
+        {% endif %}
+      </div>
+
+      <div class="work-side">
+        <div class="work-tag">{{ work.category_label }}</div>
+        <h1>{{ work.title }}</h1>
+        <div class="work-stats">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>{{ work.views }}</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg><time class="js-time" data-fmt="date" datetime="{{ work.date|iso }}">{{ work.date|fmt_date }}</time></span>
+        </div>
+
+        {% if work.description %}<p class="work-description">{{ work.description }}</p>{% endif %}
+
+        <div class="work-actions">
+          <button class="like-btn {{ 'liked' if work.is_liked_by(current_user) }}" type="button" data-like data-work-id="{{ work.id }}" data-auth="{{ '1' if current_user.is_authenticated else '0' }}" aria-pressed="{{ 'true' if work.is_liked_by(current_user) else 'false' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.7-4.35-9.3-8.1C.8 10.1 1.4 6.6 4.3 5c2.2-1.2 4.7-.6 6 1.2l1.7 2.1 1.7-2.1c1.3-1.8 3.8-2.4 6-1.2 2.9 1.6 3.5 5.1 1.6 7.9C18.7 16.65 12 21 12 21Z"/></svg>
+            <span data-like-count>{{ work.like_count }}</span>
+          </button>
+          <button class="btn" type="button" data-share="{{ url_for('work_detail', work_id=work.id, _external=True) }}" data-share-title="{{ work.title }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg>
+            Поделиться
+          </button>
+        </div>
+
+        {% if not current_user.is_authenticated %}
+        <div class="auth-banner">
+          <div><p>Хочешь лайкнуть или написать комментарий?</p><div class="sub">Регистрация занимает меньше минуты.</div></div>
+          <a class="btn btn-primary" href="{{ url_for('register') }}">Создать аккаунт</a>
+        </div>
+        {% endif %}
+
+        <div class="comments" id="comments" data-work-id="{{ work.id }}">
+          <h3>Комментарии <span class="count" data-comment-count>{{ work.comment_count }}</span></h3>
+
+          {% if current_user.is_authenticated %}
+          <form class="comment-form" method="post" action="{{ url_for('add_comment', work_id=work.id) }}" data-comment-form>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <textarea name="text" placeholder="Напишите комментарий…" maxlength="1000" required rows="2"></textarea>
+            <div class="comment-form-row">
+              <span class="char-count" data-chars>0 / 1000</span>
+              <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+            </div>
+          </form>
+          {% endif %}
+
+          <div class="comment-list" data-comment-list>
+            {% for c in comments %}
+            <div class="comment-item" data-id="{{ c.id }}">
+              <div class="avatar">{{ c.author.username[0]|upper }}</div>
+              <div class="comment-body">
+                <div class="comment-head">
+                  <span class="comment-author">{{ c.author.username }}</span>
+                  <time class="comment-date js-time" datetime="{{ c.date|iso }}">{{ c.date|fmt }}</time>
+                </div>
+                <div class="comment-text">{{ c.text }}</div>
+              </div>
+              {% if current_user.is_authenticated and (current_user.is_admin or c.user_id == current_user.id) %}
+              <form method="post" action="{{ url_for('delete_comment', comment_id=c.id) }}" data-comment-del>
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('work_detail', work_id=work.id) }}#comments">
+                <button type="submit" class="comment-del" aria-label="Удалить комментарий" title="Удалить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </form>
+              {% endif %}
+            </div>
+            {% else %}
+            <p class="empty-note" data-empty>Комментариев пока нет. Будьте первым!</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if prev_work or next_work %}
+    <nav class="work-pager" aria-label="Другие работы">
+      {% if prev_work %}
+      <a href="{{ url_for('work_detail', work_id=prev_work.id) }}" class="pager prev">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span><small>Новее</small>{{ prev_work.title }}</span>
+      </a>
+      {% endif %}
+      {% if next_work %}
+      <a href="{{ url_for('work_detail', work_id=next_work.id) }}" class="pager next">
+        <span><small>Старше</small>{{ next_work.title }}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+      {% endif %}
+    </nav>
+    {% endif %}
+
+    {% if related %}
+    <h2 class="section-title">Ещё в «{{ work.category_label }}»</h2>
+    <div class="related">
+      {% for r in related %}
+      <a class="related-card" href="{{ url_for('work_detail', work_id=r.id) }}">
+        {% if r.image_src %}<img src="{{ r.image_src }}" alt="{{ r.title }}" loading="lazy">{% else %}<div class="ph" style="--h:{{ r.hue }}"></div>{% endif %}
+        <span>{{ r.title }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

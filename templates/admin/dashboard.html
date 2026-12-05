@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Админ-панель — ONNI_MONNI{% endblock %}
+{% block content %}
+<section class="admin-page">
+  <div class="wrap">
+    <div class="admin-header">
+      <h1>Админ-панель</h1>
+      <a class="btn btn-primary" href="{{ url_for('admin_new_work') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Добавить работу
+      </a>
+    </div>
+
+    <div class="admin-tabs" id="adminTabs" role="tablist">
+      <span class="tab-ind"></span>
+      <button class="atab active" role="tab" data-panel="overview">Обзор</button>
+      <button class="atab" role="tab" data-panel="works">Работы <em>{{ stats.works }}</em></button>
+      <button class="atab" role="tab" data-panel="tags">Вкладки <em>{{ tags|length }}</em></button>
+      <button class="atab" role="tab" data-panel="support">Поддержка {% if pending_support %}<em class="hot">{{ pending_support|length }}</em>{% endif %}</button>
+      <button class="atab" role="tab" data-panel="chats">Чаты {% if awaiting_count %}<em class="hot">{{ awaiting_count }}</em>{% endif %}</button>
+      <button class="atab" role="tab" data-panel="comments">Комментарии</button>
+    </div>
+
+    <!-- ОБЗОР -->
+    <div class="apanel active" id="panel-overview">
+      <div class="stat-row">
+        <div class="stat-card"><div class="num" data-count="{{ stats.works }}">{{ stats.works }}</div><div class="label">Работ</div></div>
+        <div class="stat-card"><div class="num" data-count="{{ stats.users }}">{{ stats.users }}</div><div class="label">Пользователей</div></div>
+        <div class="stat-card"><div class="num" data-count="{{ stats.comments }}">{{ stats.comments }}</div><div class="label">Комментариев</div></div>
+        <div class="stat-card"><div class="num" data-count="{{ stats.likes }}">{{ stats.likes }}</div><div class="label">Лайков</div></div>
+        <div class="stat-card"><div class="num" data-count="{{ stats.views }}">{{ stats.views }}</div><div class="label">Просмотров</div></div>
+      </div>
+
+      <h2 class="section-title">Живой статус в шапке сайта</h2>
+      <p class="sub">Так видят статус посетители. Меняйте, когда рисуете, открыты заказы или вы в отъезде.</p>
+      <div class="status-preview"><div class="status-badge"><span class="status-dot"></span><span id="statusPreview">{{ site_status_text }}</span></div></div>
+      <form method="post" action="{{ url_for('admin_update_status') }}" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="text" name="status_text" id="statusInput" maxlength="200" value="{{ site_status_text }}" placeholder="Например: ✍️ Рисую новый арт, выложу через 2 часа">
+        <button type="submit" class="btn btn-primary">Обновить статус</button>
+      </form>
+      <div class="quick-chips" id="statusChips">
+        {% for s in ['🟢 Свободен для заказов', '✍️ Рисую новый арт', '⏳ Заказы закрыты', '🎨 Скоро новая работа', '🌴 В отпуске'] %}
+        <button type="button" class="chip" data-status="{{ s }}">{{ s }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- РАБОТЫ -->
+    <div class="apanel" id="panel-works">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Фото</th><th>Название</th><th>Категория</th><th>Просм.</th><th>Лайки</th><th>Комм.</th><th></th></tr></thead>
+          <tbody>
+            {% for w in works %}
+            <tr>
+              <td data-label="Фото">{% if w.image_src %}<img class="thumb" src="{{ w.image_src }}" alt="" loading="lazy">{% else %}<div class="thumb ph" style="--h:{{ w.hue }}" title="Нет фото"></div>{% endif %}</td>
+              <td data-label="Название" class="t-title">{{ w.title }}{% if not w.image_src %} <span class="soon-pill">нет фото</span>{% endif %}</td>
+              <td data-label="Категория">{{ w.category_label }}</td>
+              <td data-label="Просмотры">{{ w.views }}</td>
+              <td data-label="Лайки">{{ w.like_count }}</td>
+              <td data-label="Комментарии">{{ w.comment_count }}</td>
+              <td class="t-actions">
+                <div class="row-actions">
+                  <a class="btn btn-sm" href="{{ url_for('work_detail', work_id=w.id) }}">Открыть</a>
+                  <a class="btn btn-sm" href="{{ url_for('admin_edit_work', work_id=w.id) }}">Изменить</a>
+                  <form method="post" action="{{ url_for('admin_delete_work', work_id=w.id) }}" data-confirm="Удалить работу «{{ w.title }}» вместе с комментариями и лайками?">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="t-empty">Работ пока нет. Добавьте первую!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКИ -->
+    <div class="apanel" id="panel-tags">
+      <p class="sub">Вкладки — это категории на главной странице. Удаление вкладки не удаляет работы.</p>
+      <div class="tag-manager">
+        {% for tag in tags %}
+        <div class="tag-chip">
+          {{ tag.name }}
+          <form method="post" action="{{ url_for('admin_delete_tag', tag_id=tag.id) }}" data-confirm="Удалить вкладку «{{ tag.name }}»? Работы с этой категорией останутся на сайте.">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="tag-del" aria-label="Удалить вкладку {{ tag.name }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </form>
+        </div>
+        {% else %}
+        <p class="empty-note">Вкладок пока нет.</p>
+        {% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('admin_new_tag') }}" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="text" name="name" placeholder="Название новой вкладки" maxlength="80" required>
+        <button type="submit" class="btn btn-primary">Создать вкладку</button>
+      </form>
+    </div>
+
+    <!-- ПОДДЕРЖКА -->
+    <div class="apanel" id="panel-support">
+      <p class="sub">Можно написать ответ — пользователь получит его в уведомлениях. Без ответа придёт «Ваш отзыв был одобрен».</p>
+      <div class="stack">
+        {% for m in pending_support %}
+        <article class="support-item">
+          <div class="support-head">
+            <strong>{{ m.user.username }}</strong>
+            <span class="status-pill pending">Ожидает</span>
+            <time class="comment-date js-time" datetime="{{ m.created_at|iso }}">{{ m.created_at|fmt }}</time>
+          </div>
+          <div class="comment-text">{{ m.text }}</div>
+          <div class="support-actions">
+            <form method="post" action="{{ url_for('admin_approve_support', message_id=m.id) }}" class="inline-form">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="text" name="reply" maxlength="240" placeholder="Ответ пользователю (необязательно)">
+              <button type="submit" class="btn btn-sm btn-primary">Одобрить</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_delete_support', message_id=m.id) }}" data-confirm="Удалить обращение?">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+            </form>
+          </div>
+        </article>
+        {% else %}
+        <p class="empty-note">Новых обращений нет.</p>
+        {% endfor %}
+        {% for m in approved_support %}
+        <article class="support-item done">
+          <div class="support-head">
+            <strong>{{ m.user.username }}</strong>
+            <span class="status-pill approved">Одобрено</span>
+            <time class="comment-date js-time" datetime="{{ m.created_at|iso }}">{{ m.created_at|fmt }}</time>
+          </div>
+          <div class="comment-text">{{ m.text }}</div>
+          <div class="support-actions">
+            <form method="post" action="{{ url_for('admin_delete_support', message_id=m.id) }}" data-confirm="Удалить обращение?">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+            </form>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ЧАТЫ -->
+    <div class="apanel" id="panel-chats">
+      <div class="stack">
+      {% for c in chats %}
+      <a class="chat-list-item" href="{{ url_for('admin_chat', user_id=c.user.id) }}">
+        <div class="avatar">{{ c.user.username[0]|upper }}</div>
+        <div class="grow">
+          <div class="name">{{ c.user.username }} {% if c.awaiting %}<span class="status-pill pending">ждёт ответа</span>{% endif %}</div>
+          {% if c.last %}<div class="preview">{{ 'Вы: ' if c.last.sender_is_admin }}{{ c.last.text or '📎 Изображение' }}</div>{% endif %}
+        </div>
+        {% if c.last %}<time class="comment-date js-time" datetime="{{ c.last.created_at|iso }}">{{ c.last.created_at|fmt }}</time>{% endif %}
+      </a>
+      {% else %}
+      <p class="empty-note">Пока никто не писал в чат.</p>
+      {% endfor %}
+      </div>
+    </div>
+
+    <!-- КОММЕНТАРИИ -->
+    <div class="apanel" id="panel-comments">
+      <div class="stack">
+      {% for c in comments %}
+      <article class="support-item">
+        <div class="support-head">
+          <strong>{{ c.author.username }}</strong>
+          <a href="{{ url_for('work_detail', work_id=c.work_id) }}#comments" class="link-soft">{{ c.work.title }}</a>
+          <time class="comment-date js-time" datetime="{{ c.date|iso }}">{{ c.date|fmt }}</time>
+        </div>
+        <div class="comment-text">{{ c.text }}</div>
+        <div class="support-actions">
+          <form method="post" action="{{ url_for('delete_comment', comment_id=c.id) }}" data-confirm="Удалить этот комментарий?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('admin_dashboard') }}#comments">
+            <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <p class="empty-note">Комментариев пока нет.</p>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

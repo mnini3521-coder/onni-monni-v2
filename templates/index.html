@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="hero">
+  <div class="hero-canvas" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <h1>
+      <span class="h-line px"><span>Между пикселем</span></span>
+      <span class="h-line br"><span>и мазком кисти</span></span>
+    </h1>
+    <p class="hero-lead">Я ONNI_MONNI — рисую там, где холст встречается с экраном: цифровые иллюстрации, живопись гуашью, скетчи и живые моменты. Нажми на любую работу — она откроется на весь экран.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="#gallery">Смотреть работы</a>
+      <a class="btn btn-lg" href="https://t.me/ON1_MON1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 3.5 2.7 11.1c-1.3.5-1.3 1.2-.2 1.5l4.9 1.5 1.9 5.8c.2.6.4.8.9.8.5 0 .7-.2 1-.5l2.4-2.3 5 3.6c.9.5 1.5.2 1.8-.9l3.2-15c.4-1.4-.5-2-1.7-1.6Zm-4.2 3.6L8.9 13.6l-.3 3.2-1.5-4.6 10.6-5.1Z"/></svg>
+        Написать в Telegram
+      </a>
+    </div>
+    <dl class="hero-stats">
+      <div><dd data-count="{{ stats.works }}">{{ stats.works }}</dd><dt>работ</dt></div>
+      <div><dd data-count="{{ stats.likes }}">{{ stats.likes }}</dd><dt>лайков</dt></div>
+      <div><dd data-count="{{ stats.views }}">{{ stats.views }}</dd><dt>просмотров</dt></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ================= ФИЛЬТРЫ ================= -->
+<section class="toolbar-wrap" id="gallery">
+  <div class="toolbar" id="toolbar">
+    <div class="tabs" id="filterBar" role="tablist" aria-label="Категории работ" data-initial="{{ active_filter }}">
+      <span class="tab-ind" aria-hidden="true"></span>
+      <button class="ftab {{ 'active' if active_filter == 'all' }}" role="tab" data-cat="all">Все <em>{{ stats.works }}</em></button>
+      {% for tag in all_tags %}
+      <button class="ftab {{ 'active' if active_filter == tag.slug }}" role="tab" data-cat="{{ tag.slug }}">{{ tag.name }} <em>{{ counts.get(tag.slug, 0) }}</em></button>
+      {% endfor %}
+    </div>
+    <div class="tools">
+      <label class="search" id="searchBox">
+        <button type="button" class="search-btn" id="searchBtn" aria-label="Поиск по названию">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <input type="search" id="searchInput" placeholder="Поиск…" autocomplete="off" aria-label="Поиск по названию">
+      </label>
+      <div class="seg" id="sortSeg" role="group" aria-label="Сортировка">
+        <span class="seg-ind"></span>
+        <button type="button" class="active" data-sort="new">Новые</button>
+        <button type="button" data-sort="popular">Популярные</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ГАЛЕРЕЯ ================= -->
+<section class="gallery-wrap">
+  <div class="masonry" id="grid">
+    {% for work in works %}
+    <a class="card" href="{{ url_for('work_detail', work_id=work.id) }}"
+       data-work-id="{{ work.id }}" data-cat="{{ work.category }}"
+       data-title="{{ work.title|lower }}" data-likes="{{ work.like_count }}"
+       data-views="{{ work.views }}" data-idx="{{ loop.index0 }}">
+      <div class="card-media">
+        {% if work.image_src %}
+        <div class="skel"></div>
+        <img src="{{ work.image_src }}" alt="{{ work.title }}" loading="lazy" decoding="async">
+        {% else %}
+        <div class="ph" style="--h:{{ work.hue }}"><span>{{ work.title }}</span></div>
+        {% endif %}
+        <div class="card-like-pill {{ 'liked' if work.is_liked_by(current_user) }}">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-6.7-4.35-9.3-8.1C.8 10.1 1.4 6.6 4.3 5c2.2-1.2 4.7-.6 6 1.2l1.7 2.1 1.7-2.1c1.3-1.8 3.8-2.4 6-1.2 2.9 1.6 3.5 5.1 1.6 7.9C18.7 16.65 12 21 12 21Z"/></svg>
+          <b>{{ work.like_count }}</b>
+        </div>
+        <div class="card-overlay">
+          <div class="card-tag">{{ work.category_label }}</div>
+          <div class="card-title">{{ work.title }}</div>
+          <div class="card-meta">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>{{ work.views }}</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ work.comment_count }}</span>
+          </div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="empty-state" id="emptyState" {{ 'hidden' if works }}>
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="40" rx="8"/><circle cx="24" cy="28" r="5"/><path d="m8 44 14-12 12 10 8-6 14 12"/></svg>
+    <p id="emptyText">{{ 'Работ пока нет.' if not works else 'Ничего не нашлось.' }}</p>
+    <button class="btn btn-sm" type="button" id="resetFilters" hidden>Сбросить фильтры</button>
+  </div>
+</section>
+
+<!-- ================= СОЦСЕТИ ================= -->
+<section class="social-section" id="socials">
+  <div class="section-heading">
+    <h2>Мои соцсети</h2>
+    <p>Заходи в гости — там больше процессов, бэкстейджей и интересных событий)))</p>
+  </div>
+
+  <div class="social-grid" data-reveal>
+    <a class="social-card telegram wide" href="https://t.me/moon_land2" target="_blank" rel="noopener" style="--brand:#2AABEE">
+      <div class="social-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 3.5 2.7 11.1c-1.3.5-1.3 1.2-.2 1.5l4.9 1.5 1.9 5.8c.2.6.4.8.9.8.5 0 .7-.2 1-.5l2.4-2.3 5 3.6c.9.5 1.5.2 1.8-.9l3.2-15c.4-1.4-.5-2-1.7-1.6Zm-4.2 3.6L8.9 13.6l-.3 3.2-1.5-4.6 10.6-5.1Z"/></svg></div>
+      <div class="social-body">
+        <div class="social-name">Telegram-канал</div>
+        <div class="social-status">Бэкстейджи (иногда), мысли и процесс работы</div>
+        <div class="social-cta">Открыть канал <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </a>
+
+    <a class="social-card tiktok" href="https://www.tiktok.com/@moon_land8" target="_blank" rel="noopener" style="--brand:#FF2D55">
+      <div class="social-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2h-3.2v13.4a2.9 2.9 0 1 1-2.1-2.8V9.3a6 6 0 1 0 5.3 6V9.7a7.7 7.7 0 0 0 4.4 1.4V8a4.5 4.5 0 0 1-4.4-4.4V2Z"/></svg></div>
+      <div class="social-body">
+        <div class="social-name">TikTok</div>
+        <div class="social-status">Мои работы и весь актив</div>
+        <div class="social-cta">Следить <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </a>
+
+    <a class="social-card steam" href="https://steamcommunity.com/profiles/76561199873787515/" target="_blank" rel="noopener" style="--brand:#66C0F4">
+      <div class="social-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.03 4.524 4.524a4.524 4.524 0 0 1-4.524 4.524h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L1.442 15.5C2.977 20.335 7.492 24 11.979 24c6.628 0 11.978-5.375 11.978-12S18.607 0 11.979 0zM7.54 18.21l-1.473-.61c.262.539.714.987 1.314 1.238 1.297.539 2.793-.076 3.334-1.375.263-.63.264-1.325.005-1.958a2.685 2.685 0 0 0-1.377-1.377c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.457 1.017zm11.415-9.303a3.017 3.017 0 0 1-3.013 3.013 3.016 3.016 0 0 1-3.013-3.013 3.015 3.015 0 0 1 3.013-3.013 3.016 3.016 0 0 1 3.013 3.013zm-5.275-.006c0 1.252 1.013 2.267 2.265 2.267 1.249 0 2.264-1.015 2.264-2.267 0-1.251-1.015-2.264-2.264-2.264-1.252 0-2.265 1.013-2.265 2.264z"/></svg></div>
+      <div class="social-body">
+        <div class="social-name">Steam</div>
+        <div class="social-status">Захожу туда, когда скучно)))</div>
+        <div class="social-cta">Заглянуть <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </a>
+
+    <button class="social-card discord" id="copyCard" type="button" style="--brand:#5865F2">
+      <div class="copy-check" id="copyCheck">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        Ник скопирован
+      </div>
+      <div class="social-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.522 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.419-2.1569 2.419zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.419-2.1568 2.419Z"/></svg></div>
+      <div class="social-body">
+        <div class="social-name">Discord</div>
+        <div class="social-status">ONNI_MONNI — нажми, чтобы скопировать ник</div>
+        <div class="social-cta">Копировать ник <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </button>
+
+    <a class="social-card mailcard" href="mailto:monioni60@gmail.com" style="--brand:#F2A65A">
+      <div class="social-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <div class="social-body">
+        <div class="social-name">Email</div>
+        <div class="social-status">monioni60@gmail.com — по вопросам заказов и сотрудничества</div>
+        <div class="social-cta">Написать письмо <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </a>
+
+    <div class="social-card youtube soon" style="--brand:#FF4B4B" aria-disabled="true">
+      <div class="social-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 15.2 15.5 12 10 8.8v6.4Z"/><path d="M22 12s0-3.2-.4-4.7a3 3 0 0 0-2.1-2.1C17.9 4.7 12 4.7 12 4.7s-5.9 0-7.5.5A3 3 0 0 0 2.4 7.3C2 8.8 2 12 2 12s0 3.2.4 4.7a3 3 0 0 0 2.1 2.1c1.6.5 7.5.5 7.5.5s5.9 0 7.5-.5a3 3 0 0 0 2.1-2.1C22 15.2 22 12 22 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></div>
+      <div class="social-body">
+        <div class="social-name">YouTube <span class="soon-pill">скоро</span></div>
+        <div class="social-status">Пока что канала нет(((</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="social-extra-row">
+    <button class="pill-btn" id="qrBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2"/></svg>
+      Показать QR-код
+    </button>
+    <button class="pill-btn primary" id="shareBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg>
+      Поделиться сайтом
+    </button>
+  </div>
+</section>
+{% endblock %}
+
+{% block overlays %}
+<!-- QR -->
+<div class="modal" id="qrModal" aria-hidden="true">
+  <div class="modal-box qr-box" role="dialog" aria-label="QR-код Telegram">
+    <button class="modal-x" type="button" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <img src="https://i.postimg.cc/26Rv0jkC/image-2026-07-08-16-47-37.png" alt="QR-код для перехода в Telegram" loading="lazy">
+    <p>Наведи камеру, чтобы перейти в Telegram</p>
+  </div>
+</div>
+
+<!-- ЛАЙТБОКС -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lb-box" role="dialog" aria-modal="true" aria-label="Просмотр работы">
+    <div class="lb-media" id="lbMedia">
+      <button class="lb-btn lb-close" id="lbClose" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="lb-btn lb-nav prev" id="lbPrev" type="button" aria-label="Предыдущая работа"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="lb-btn lb-nav next" id="lbNext" type="button" aria-label="Следующая работа"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <img id="lbImg" src="" alt="" draggable="false">
+      <div class="lb-ph" id="lbPh" hidden><span></span></div>
+      <div class="lb-heart" id="lbHeart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.3-8.1C.8 10.1 1.4 6.6 4.3 5c2.2-1.2 4.7-.6 6 1.2l1.7 2.1 1.7-2.1c1.3-1.8 3.8-2.4 6-1.2 2.9 1.6 3.5 5.1 1.6 7.9C18.7 16.65 12 21 12 21Z"/></svg></div>
+      <div class="lb-counter" id="lbCounter"></div>
+    </div>
+    <div class="lb-panel" id="lbPanel"></div>
+  </div>
+</div>
+{% endblock %}

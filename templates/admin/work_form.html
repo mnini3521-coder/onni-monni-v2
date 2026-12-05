@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать работу' if work else 'Новая работа' }} — ONNI_MONNI{% endblock %}
+{% block content %}
+<section class="auth-page wide">
+  <div class="auth-card">
+    <h1>{{ 'Редактировать работу' if work else 'Добавить работу' }}</h1>
+    <p class="sub">{{ 'Измените данные и сохраните.' if work else 'Загрузите фото и заполните описание.' }}</p>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <input type="text" id="title" name="title" placeholder=" " required maxlength="200" value="{{ form.get('title') or (work.title if work else '') }}">
+        <label for="title">Название</label>
+      </div>
+
+      <div class="field select">
+        <select id="category" name="category">
+          {% set cur = form.get('category') or (work.category if work else '') %}
+          {% for tag in tags %}
+          <option value="{{ tag.slug }}" {{ 'selected' if cur == tag.slug }}>{{ tag.name }}</option>
+          {% else %}
+          <option value="digital">Цифровой арт</option>
+          {% endfor %}
+        </select>
+        <label for="category">Вкладка</label>
+      </div>
+      <p class="hint">Нет нужной вкладки? Создайте её в <a href="{{ url_for('admin_dashboard') }}#tags">админ-панели → Вкладки</a>.</p>
+
+      <div class="field">
+        <textarea id="description" name="description" placeholder=" " rows="4">{{ form.get('description') or (work.description if work else '') }}</textarea>
+        <label for="description">Описание</label>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="image_file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <div class="dz-empty" id="dzEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          <strong>Перетащите фото сюда</strong>
+          <span>или нажмите, чтобы выбрать · PNG, JPG, GIF, WEBP до 12 МБ</span>
+        </div>
+        <img id="dzPreview" alt="" {% if work and work.image_src %}src="{{ work.image_src }}" data-current="1"{% else %}hidden{% endif %}>
+      </div>
+      {% if work and work.image_src %}<p class="hint">Текущее фото сохранится, если не выбрать новое.</p>{% endif %}
+
+      <div class="field">
+        <input type="url" id="image_url" name="image_url" placeholder=" " value="{{ form.get('image_url') or (work.image_url if work and work.image_url.startswith('http') else '') }}">
+        <label for="image_url">…или вставьте ссылку на изображение (https://…)</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg">{{ 'Сохранить изменения' if work else 'Добавить работу' }}</button>
+    </form>
+    <div class="auth-switch"><a href="{{ url_for('admin_dashboard') }}#works">← Назад в админ-панель</a></div>
+  </div>
+</section>
+{% endblock %}
