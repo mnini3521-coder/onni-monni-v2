@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{% block title %}ONNI_MONNI — цифровой и традиционный художник{% endblock %}</title>
+<title>{% block title %}OnNI•MoNNI — цифровой и традиционный художник{% endblock %}</title>
 <meta name="description" content="{% block description %}Портфолио ONNI_MONNI: цифровые иллюстрации, традиционная живопись и скетчи. Лайкай, комментируй и пиши автору напрямую.{% endblock %}">
 <meta name="theme-color" content="#0A0A0F" id="themeColor">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta property="og:site_name" content="ONNI_MONNI">
 <meta property="og:type" content="website">
 {% block og %}
-<meta property="og:title" content="ONNI_MONNI — между пикселем и мазком кисти">
-<meta property="og:description" content="Портфолио художника: цифровой арт, живопись, скетчи.">
+<meta property="og:title" content="OnNI•MoNNI — между пикселем и мазком кисти">
+<meta property="og:description" content="Портфолио художника: цифровой арт, скетчи, традишки.">
 {% endblock %}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230A0A0F'/%3E%3Cpath d='M18 44V20h6l16 17V20h6v24h-6L24 27v17z' fill='%23F2A65A'/%3E%3Ccircle cx='50' cy='16' r='5' fill='%237C6CFF'/%3E%3C/svg%3E">
 <script>
@@ -36,7 +36,7 @@
 <!-- ================= ШАПКА ================= -->
 <header class="site-header" id="siteHeader">
   <div class="header-inner">
-    <a href="{{ url_for('index') }}" class="logo" aria-label="ONNI_MONNI — на главную">ONNI<i>_</i>MONNI</a>
+    <a href="{{ url_for('index') }}" class="logo" aria-label="ONNI_MONNI — на главную">OnNI<i>_</i>MoNNI</a>
 
     <nav class="top-nav" aria-label="Основное меню">
       <a href="{{ url_for('index') }}#gallery" class="nav-link {{ 'active' if ep in ('index', 'work_detail') }}">Портфолио</a>
@@ -110,7 +110,7 @@
 <footer class="site-footer">
   <div class="footer-inner">
     <a href="{{ url_for('index') }}" class="logo">ONNI<i>_</i>MONNI</a>
-    <p>Художник и иллюстратор. Пишите по заказам и сотрудничеству.</p>
+    <p>Художник, иллюстратор и аниматор. Пишите по заказам и сотрудничеству.</p>
     <div class="contact-strip">
       <a class="contact-chip" href="https://t.me/ON1_MON1" target="_blank" rel="noopener">
         <span class="ico tg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 3.5 2.7 11.1c-1.3.5-1.3 1.2-.2 1.5l4.9 1.5 1.9 5.8c.2.6.4.8.9.8.5 0 .7-.2 1-.5l2.4-2.3 5 3.6c.9.5 1.5.2 1.8-.9l3.2-15c.4-1.4-.5-2-1.7-1.6Zm-4.2 3.6L8.9 13.6l-.3 3.2-1.5-4.6 10.6-5.1Z"/></svg></span>
