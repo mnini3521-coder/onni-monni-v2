@@ -129,6 +129,39 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def _supabase_headers(content_type=None):
+    """Новые ключи sb_secret_... не JWT: их нельзя слать в Authorization, только в apikey."""
+    h = {'apikey': SUPABASE_KEY}
+    if not SUPABASE_KEY.startswith('sb_'):
+        h['Authorization'] = f'Bearer {SUPABASE_KEY}'
+    if content_type:
+        h['Content-Type'] = content_type
+    return h
+
+
+def _supabase_upload(name, data, content_type):
+    """Загружает файл в Supabase Storage. Возвращает публичный URL или None (причина — в логе)."""
+    def post():
+        headers = _supabase_headers(content_type)
+        headers['x-upsert'] = 'true'
+        return requests.post(f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{name}",
+                             headers=headers, data=data, timeout=25)
+    try:
+        resp = post()
+        if resp.status_code in (400, 404) and 'ucket not found' in resp.text:
+            mk = requests.post(f"{SUPABASE_URL}/storage/v1/bucket",
+                               headers=_supabase_headers('application/json'),
+                               json={'id': SUPABASE_BUCKET, 'name': SUPABASE_BUCKET, 'public': True}, timeout=15)
+            log.info('Создание бакета %s: %s', SUPABASE_BUCKET, mk.status_code)
+            resp = post()
+        if resp.status_code in (200, 201):
+            return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{name}"
+        log.warning('Supabase upload failed: %s %s', resp.status_code, resp.text[:300])
+    except requests.RequestException as e:
+        log.warning('Supabase upload error: %s', e)
+    return None
+
+
 def save_image_to_cloud(file_storage, prefix=''):
     """Проверяет картинку, сжимает в WEBP (GIF оставляет как есть) и сохраняет.
     Возвращает URL (Supabase) или имя файла (локально). Бросает ValueError, если это не картинка."""
@@ -151,22 +184,11 @@ def save_image_to_cloud(file_storage, prefix=''):
         data, final_name, content_type = buf.getvalue(), f"{prefix}{stamp}.webp", 'image/webp'
 
     if SUPABASE_URL and SUPABASE_KEY:
-        try:
-            resp = requests.post(
-                f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{final_name}",
-                headers={
-                    'Authorization': f'Bearer {SUPABASE_KEY}',
-                    'apikey': SUPABASE_KEY,
-                    'Content-Type': content_type,
-                    'x-upsert': 'true',
-                },
-                data=data, timeout=25,
-            )
-            if resp.status_code in (200, 201):
-                return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{final_name}"
-            log.warning('Supabase upload failed: %s %s', resp.status_code, resp.text[:200])
-        except requests.RequestException as e:
-            log.warning('Supabase upload error: %s', e)
+        public = _supabase_upload(final_name, data, content_type)
+        if public:
+            return public
+        log.warning('Файл сохранён локально: загрузка в Supabase не удалась (см. строки выше). '
+                    'На бесплатном хостинге такой файл пропадёт при перезапуске.')
 
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     with open(os.path.join(app.config['UPLOAD_FOLDER'], final_name), 'wb') as f:
